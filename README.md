@@ -111,12 +111,48 @@ Each node represents a component in your energy system (e.g. solar, battery, gri
 | `image` | string | — | URL or local HA path to an image, e.g. `/local/solar.png` |
 | `circle` | boolean | `true` | Show a circle around the node. Set to `false` for icon-only nodes |
 | `color` | string | — | Circle border color (overrides `defaults.node_color`) |
+| `border` | object | — | Optional sensor-driven donut border. Supports `entity`/`ranges` or `segments` (see below). |
 | `size` | number | — | Node diameter in SVG units (overrides `defaults.size`) |
 | `label_position` | `above` \| `below` | `below` | Position of the label relative to the circle |
 | `hide_if_unavailable` | boolean | — | Hide this node when all its entities are unavailable (overrides default) |
 | `tap_action` | object | `more-info` | Action when tapping the node (see Tap Actions) |
 
 > **Note:** Use either `icon` or `image`, not both. If neither is set, only the entity values are shown inside the circle.
+
+#### Node border / donut graph
+
+A node border can be driven by a sensor percentage:
+
+```yaml
+border:
+  entity: sensor.battery_state_of_charge
+  min: 0
+  max: 100
+  color: "#00c875"
+  background_color: "#e0e0e0"
+  start_angle: -90
+  ranges:
+    - up_to: 20
+      color: "#d32f2f"
+    - up_to: 50
+      color: "#ff9800"
+```
+
+Use `segments` to combine multiple sensor values into a segmented donut:
+
+```yaml
+border:
+  background_color: "#e0e0e0"
+  ranges:
+    - entity: sensor.solar_share
+      color: "#f0c000"
+    - entity: sensor.battery_share
+      color: "#00c875"
+    - entity: sensor.grid_share
+      color: "#e05050"
+```
+
+The sensor values are normalized automatically at runtime: each segment's absolute value is divided by the sum of all segment values, so the colored segments together fill 100% of the border. For example, live values `50`, `30`, and `20` produce a 50/30/20 ring. You do not need to calculate or configure percentages yourself.
 
 ### Node entities
 

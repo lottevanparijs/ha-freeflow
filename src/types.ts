@@ -17,6 +17,32 @@ export interface EntityConfig {
   font_size?: number; // multiplier relative to default value size, e.g. 1.5 = 50% larger
 }
 
+export interface NodeBorderRange {
+  up_to?: number;
+  entity?: string;
+  min?: number;
+  max?: number;
+  color: string;
+}
+
+export interface NodeBorderSegment {
+  entity: string;
+  color: string;
+  min?: number;
+  max?: number;
+}
+
+export interface NodeBorderConfig {
+  entity?: string;
+  color?: string;
+  background_color?: string;
+  min?: number;
+  max?: number;
+  start_angle?: number;
+  ranges?: NodeBorderRange[];
+  segments?: NodeBorderSegment[];
+}
+
 export interface NodeConfig {
   id: string;
   label: string;
@@ -27,6 +53,7 @@ export interface NodeConfig {
   y: number;
   circle?: boolean;
   color?: string;
+  border?: NodeBorderConfig;
   size?: number;
   label_position?: 'above' | 'below';
   hide_if_unavailable?: boolean;

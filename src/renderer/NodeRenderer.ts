@@ -20,6 +20,95 @@ function resolveLabel(node: NodeConfig, hassStates: Record<string, HassEntity>):
   return node.label;
 }
 
+function parseNumericState(hassStates: Record<string, HassEntity>, entityId: string): number | null {
+  const raw = hassStates[entityId]?.state;
+  if (raw === undefined || raw === 'unavailable' || raw === 'unknown') return null;
+  const value = parseFloat(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+function clamp(value: number, min: number = 0, max: number = 100): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function resolveBorderBackground(
+  node: NodeConfig,
+  defaults: CardDefaults,
+  hassStates: Record<string, HassEntity>
+): string | null {
+  const border = node.border;
+  if (!border) return null;
+
+  const staticColor = border.color ?? node.color ?? defaults.node_color ?? 'var(--divider-color, #e0e0e0)';
+  const backgroundColor = border.background_color ?? 'var(--divider-color, #e0e0e0)';
+  const startAngle = border.start_angle ?? -90;
+
+  const sensorRanges = border.ranges?.filter((range) => range.entity);
+  const sensorSegments = sensorRanges?.length
+    ? sensorRanges
+    : border.segments?.map((segment) => ({
+        entity: segment.entity,
+        color: segment.color,
+        min: segment.min,
+        max: segment.max,
+      }));
+
+  if (sensorSegments?.length) {
+    const values = sensorSegments.map((segment) => {
+      const value = parseNumericState(hassStates, segment.entity!);
+      if (value === null) return 0;
+      const min = segment.min ?? 0;
+      const max = segment.max;
+      if (max !== undefined) {
+        if (max <= min) return 0;
+        return Math.max(0, ((value - min) / (max - min)) * 100);
+      }
+      // No manual percentages or pre-calculated counts: use the absolute live
+      // sensor value and normalize all segments against their live sum.
+      return Math.abs(value - min);
+    });
+    const total = values.reduce((sum, value) => sum + value, 0);
+
+    if (total <= 0) {
+      return `conic-gradient(from ${startAngle}deg, ${backgroundColor} 0% 100%)`;
+    }
+
+    let offset = 0;
+    const stops: string[] = [];
+    sensorSegments.forEach((segment, index) => {
+      const pct = (values[index] / total) * 100;
+      if (pct > 0) {
+        stops.push(`${segment.color} ${offset}% ${offset + pct}%`);
+        offset += pct;
+      }
+    });
+    if (offset < 100) stops.push(`${backgroundColor} ${offset}% 100%`);
+    return `conic-gradient(from ${startAngle}deg, ${stops.join(', ')})`;
+  }
+
+  if (!border.entity) return null;
+
+  const value = parseNumericState(hassStates, border.entity);
+  if (value === null) {
+    return `conic-gradient(from ${startAngle}deg, ${backgroundColor} 0% 100%)`;
+  }
+
+  const min = border.min ?? 0;
+  const max = border.max ?? 100;
+  if (max <= min) {
+    return `conic-gradient(from ${startAngle}deg, ${backgroundColor} 0% 100%)`;
+  }
+  const pct = clamp(((value - min) / (max - min)) * 100);
+
+  let color = staticColor;
+  if (border.ranges) {
+    const range = border.ranges.find((item) => value <= item.up_to);
+    if (range) color = range.color;
+  }
+
+  return `conic-gradient(from ${startAngle}deg, ${color} 0% ${pct}%, ${backgroundColor} ${pct}% 100%)`;
+}
+
 export function renderNode(
   node: NodeConfig,
   hassStates: Record<string, HassEntity>,
@@ -30,6 +119,9 @@ export function renderNode(
   const d = node.size ?? defaults.size ?? DEFAULT_SIZE;
   const showCircle = node.circle !== false;
   const borderColor = node.color ?? defaults.node_color ?? 'var(--divider-color, #e0e0e0)';
+  const borderBackground = showCircle
+    ? resolveBorderBackground(node, defaults, hassStates)
+    : null;
 
   const allUnavailable = node.entities.every((e) => {
     const s = hassStates[e.entity]?.state;
@@ -60,8 +152,15 @@ export function renderNode(
     width: `${d}cqw`,
     height: `${d}cqw`,
     'border-radius': showCircle ? '50%' : '4px',
-    border: showCircle ? `${d * 0.05}cqw solid ${borderColor}` : 'none',
-    background: showCircle ? 'var(--card-background-color, #fff)' : 'transparent',
+    border: showCircle && !borderBackground ? `${d * 0.05}cqw solid ${borderColor}` : 'none',
+    background: borderBackground
+      ? `linear-gradient(var(--card-background-color, #fff), var(--card-background-color, #fff)) padding-box, ${borderBackground} border-box`
+      : showCircle
+      ? 'var(--card-background-color, #fff)'
+      : 'transparent',
+    ...(borderBackground
+      ? { 'border': `${d * 0.05}cqw solid transparent`, 'box-sizing': 'border-box' }
+      : {}),
     'box-sizing': 'border-box',
     display: 'flex',
     'flex-direction': 'column',
