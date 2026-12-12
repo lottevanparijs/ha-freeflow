@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+  <body>
+    <div id="card" style="width:600px"></div>
+
+    <script type="module">
+      import './ha-freeflow.js';
+
+      const card = document.createElement('ha-freeflow-card');
+      card.setConfig({
+        type: 'custom:ha-freeflow-card',
+        title: 'Donut test',
+        defaults: { size: 18 },
+        nodes: [{
+          id: 'solar',
+          label: 'Solar',
+          x: 20,
+          y: 50,
+          border: {
+            background_color: '#dddddd',
+            ranges: [
+              { entity: 'sensor.solar', color: '#f0c000' },
+              { entity: 'sensor.battery', color: '#00c875' },
+              { entity: 'sensor.grid', color: '#e05050' }
+            ]
+          },
+          entities: []
+        }, {
+          id: 'home',
+          label: 'Home',
+          x: 80,
+          y: 50,
+          entities: []
+        }],
+        flows: [{
+          from: 'solar',
+          to: 'home',
+          sensor: 'sensor.solar',
+          flow_style: 'dots',
+          line_style: 'straight',
+          show_value: true,
+          value_position: 'middle',
+          value_decimals: 1,
+          value_unit: 'W',
+          color_positive: '#f0c000'
+        }]
+      });
+
+      let hassStates = {
+        'sensor.solar': { state: '12.5', attributes: {} },
+        'sensor.battery': { state: '37.25', attributes: {} },
+        'sensor.grid': { state: '50.25', attributes: {} }
+      };
+
+      card.hass = {
+        states: hassStates,
+        language: 'en',
+        callService() {},
+        callApi: async () => ({})
+      };
+
+      document.getElementById('card').append(card);
+
+      setInterval(() => {
+        hassStates = Object.fromEntries(
+          Object.entries(hassStates).map(([entity, entityState]) => [
+            entity,
+            {
+              ...entityState,
+              state: (
+                Number(entityState.state) +
+                (Math.random() - 0.5) * 2
+              ).toFixed(2)
+            }
+          ])
+        );
+
+        card.hass = {
+          ...card.hass,
+          states: hassStates
+        };
+      }, 1000);
+    </script>
+  </body>
+</html>
