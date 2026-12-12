@@ -134,7 +134,6 @@ export function renderDots(rf: ResolvedFlow, onTap?: (entityId: string) => void)
 
   return svg`
     <path id="${id}" d="${path}" fill="none" stroke="${color}" stroke-width="0.4" stroke-opacity="0.3"/>
-    ${renderFlowLabel(rf, onTap)}
     ${effective !== null && effective !== 0 ? svg`
       <circle r="0.8" fill="${color}">
         <animateMotion dur="${duration}s" repeatCount="indefinite" keyTimes="0;1"
@@ -157,6 +156,7 @@ export function renderDots(rf: ResolvedFlow, onTap?: (entityId: string) => void)
         </animateMotion>
       </circle>
     ` : svg``}
+    ${renderFlowLabel(rf, onTap)}
   `;
 }
 
