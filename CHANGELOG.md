@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-12
+
+### Added
+- Sensor-driven donut borders for nodes. A single sensor can drive a progress ring with configurable colors, or multiple sensor entities can be normalized by their live total and displayed as proportional color segments. Decimal sensor values are supported.
+
+### Fixed
+- Flow value labels now render above animated flow dots so the dots appear behind the label.
+
 ---
 
 ## [0.1.23] - 2026-09-29
